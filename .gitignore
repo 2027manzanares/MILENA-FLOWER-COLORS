@@ -1,0 +1,6 @@
+config.json
+plan_recibos*.json
+*.xlsx
+*.xls
+__pycache__/
+.env
