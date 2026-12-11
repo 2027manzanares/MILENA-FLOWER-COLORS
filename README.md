@@ -21,8 +21,9 @@ archivo de pagos (por ejemplo `pagos diciembre 2026.xlsx`).
 ## Preparación (una sola vez)
 
 1. **Credenciales de la API de Siigo**: en Siigo Nube, *Configuración → Alianzas
-   e integraciones → Credenciales de integración*. Agréguelas como variables de
-   entorno `SIIGO_USERNAME` (usuario/correo) y `SIIGO_ACCESS_KEY` (llave de acceso).
+   e integraciones → Credenciales de integración*. Escríbalas en el archivo
+   `.env` (no se sube a GitHub) como `SIIGO_USERNAME` (usuario/correo) y
+   `SIIGO_ACCESS_KEY` (llave de acceso).
 2. `pip install -r requirements.txt`
 3. Copie `config.ejemplo.json` a `config.json` y ejecute:
 

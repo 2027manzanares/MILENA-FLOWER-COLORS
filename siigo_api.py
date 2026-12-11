@@ -1,11 +1,16 @@
 """Cliente mínimo de la API de Siigo Nube (https://api.siigo.com).
 
-Credenciales: variables de entorno SIIGO_USERNAME y SIIGO_ACCESS_KEY.
+Credenciales: SIIGO_USERNAME y SIIGO_ACCESS_KEY, leídas del archivo .env que está
+junto a este script (si ya existen como variables de entorno, se usan esas).
 """
 import os
 import time
+from pathlib import Path
 
 import requests
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 BASE = "https://api.siigo.com"
 PARTNER_ID = "MilenaRecibosCaja"
@@ -21,8 +26,8 @@ class Siigo:
         self.access_key = access_key or os.environ.get("SIIGO_ACCESS_KEY")
         if not self.username or not self.access_key:
             raise SiigoError(
-                "Faltan las credenciales: defina SIIGO_USERNAME y SIIGO_ACCESS_KEY "
-                "en la configuración del entorno."
+                "Faltan las credenciales: llene SIIGO_USERNAME y SIIGO_ACCESS_KEY "
+                "en el archivo .env."
             )
         self._token = None
         self._token_time = 0
