@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abrir Siigo Nube</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 32px 24px; background: #f6f7f9; color: #1f2933; }
+  .card { max-width: 520px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 28px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { line-height: 1.5; margin: 0 0 16px; }
+  a.btn { display: block; text-align: center; background: #0b6bcb; color: #fff; text-decoration: none; font-weight: 600; font-size: 17px; padding: 14px; border-radius: 8px; margin: 20px 0 24px; }
+  a.btn:hover { background: #0957a6; }
+  ol { padding-left: 20px; line-height: 1.7; }
+  code { background: #eef1f4; padding: 2px 6px; border-radius: 4px; }
+  .aviso { background: #fff7e6; border-left: 4px solid #f0a020; padding: 12px 14px; border-radius: 6px; font-size: 14px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Siigo Nube: llave de acceso</h1>
+    <p>El botón abre Siigo en una pestaña nueva de tu navegador.</p>
+    <a class="btn" href="https://siigonube.siigo.com" target="_blank" rel="noopener">Abrir Siigo Nube</a>
+    <ol>
+      <li>Inicia sesión con el usuario <b>administrador</b>.</li>
+      <li>Ve a <b>Configuración</b> (engranaje) → <b>Alianzas e integraciones</b> → <b>Credenciales de integración</b>.</li>
+      <li>Genera la llave y copia el <b>usuario</b> y la <b>llave de acceso</b>.</li>
+      <li>En Claude, haz clic en el nombre del entorno <b>milena-flower-colors</b> → <b>Editar</b> y agrega:<br>
+        <code>SIIGO_USERNAME</code> y <code>SIIGO_ACCESS_KEY</code></li>
+      <li>Abre una conversación nueva en ese entorno y escribe: <i>"sigue con los recibos de caja de Siigo"</i>.</li>
+    </ol>
+    <p class="aviso">No pegues la llave en el chat. Solo va en la configuración del entorno.</p>
+  </div>
+</body>
+</html>
