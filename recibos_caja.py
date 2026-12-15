@@ -250,13 +250,21 @@ def armar_plan(pago, datos, cfg):
 
     saldo = sum(float(f["balance"]) for f in elegidas)
     diferencia = round(saldo - p["valor"])
-    asignado = [{"factura": f.get("name"), "prefijo": f.get("prefix"), "numero": f.get("number"),
+    # El prefijo del documento va en el nombre (FV-1-12270 -> FV-1); el campo "prefix" trae el prefijo electrónico.
+    asignado = [{"factura": f.get("name"), "prefijo": (f.get("name") or "").rsplit("-", 1)[0] or f.get("prefix"), "numero": f.get("number"),
                  "fecha_factura": f.get("date"), "centro_costo": f.get("cost_center"), "saldo": float(f["balance"]), "valor": float(f["balance"])}
                 for f in elegidas]
     p["facturas"] = asignado
 
     if abs(diferencia) <= tol:
-        p["motivo"] = "Valor cuadra con las facturas"
+        dif = round(saldo - p["valor"], 2)
+        if dif > 0:
+            p["motivo"] = f"Valor cuadra; ${dif:,.2f} de menos van a descuentos comerciales condicionados"
+        elif dif < 0:
+            return revisar(f"El pago supera las facturas en ${-dif:,.2f}: registrar con ajuste al peso "
+                           "(la API no lo admite en este tipo de recibo)")
+        else:
+            p["motivo"] = "Valor cuadra con las facturas"
         return p
     if diferencia < 0:
         return revisar(f"El pago supera las facturas en ${-diferencia:,.0f} (¿anticipo u otra factura?)")
@@ -329,6 +337,17 @@ def imprimir_plan(plan):
     print("\nResumen: " + ", ".join(f"{k}: {v}" for k, v in conteo.items()))
 
 
+def items_recibo(p, cfg):
+    """Ítems del recibo. Si el cliente pagó de menos (dentro de la tolerancia), la diferencia va como
+    descuento comercial condicionado sobre la última factura, para que ninguna quede con centavos."""
+    items = [{"due": {"prefix": x["prefijo"], "consecutive": x["numero"], "quote": 1, "date": x["fecha_factura"]},
+              "value": round(x["valor"], 2)} for x in p["facturas"]]
+    falta = round(sum(x["valor"] for x in p["facturas"]) - p["valor"], 2)
+    if p["estado"] == "OK" and falta > 0:
+        items[-1]["discounts"] = [{"id": cfg.get("descuento_condicionado_id", 19036), "value": falta}]
+    return items
+
+
 def cuerpo_recibo(p, cfg):
     return {
         "document": {"id": cfg["documento_rc_id"]},
@@ -337,11 +356,7 @@ def cuerpo_recibo(p, cfg):
         # El tipo de recibo exige centro de costo: se usa el de config.json o el de la primera factura.
         "cost_center": cfg.get("centro_costo") or next((x.get("centro_costo") for x in p["facturas"] if x.get("centro_costo")), None),
         "customer": {"identification": p["nit"], "branch_office": p.get("sucursal", 0)},
-        "items": [
-            {"due": {"prefix": x["prefijo"], "consecutive": x["numero"], "quote": 1, "date": x["fecha_factura"]},
-             "value": round(x["valor"], 2)}
-            for x in p["facturas"]
-        ],
+        "items": items_recibo(p, cfg),
         "payment": {"id": p["forma_pago_id"], "value": round(p["valor"], 2)},
         "observations": (p.get("observaciones") or f"Pago {p['banco']} {p['fecha']}")[:4000],
     }
