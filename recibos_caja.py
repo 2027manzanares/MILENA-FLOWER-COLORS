@@ -251,7 +251,7 @@ def armar_plan(pago, datos, cfg):
     saldo = sum(float(f["balance"]) for f in elegidas)
     diferencia = round(saldo - p["valor"])
     asignado = [{"factura": f.get("name"), "prefijo": f.get("prefix"), "numero": f.get("number"),
-                 "fecha_factura": f.get("date"), "saldo": float(f["balance"]), "valor": float(f["balance"])}
+                 "fecha_factura": f.get("date"), "centro_costo": f.get("cost_center"), "saldo": float(f["balance"]), "valor": float(f["balance"])}
                 for f in elegidas]
     p["facturas"] = asignado
 
@@ -334,6 +334,8 @@ def cuerpo_recibo(p, cfg):
         "document": {"id": cfg["documento_rc_id"]},
         "date": p["fecha"],
         "type": "DebtPayment",
+        # El tipo de recibo exige centro de costo: se usa el de config.json o el de la primera factura.
+        "cost_center": cfg.get("centro_costo") or next((x.get("centro_costo") for x in p["facturas"] if x.get("centro_costo")), None),
         "customer": {"identification": p["nit"], "branch_office": p.get("sucursal", 0)},
         "items": [
             {"due": {"prefix": x["prefijo"], "consecutive": x["numero"], "quote": 1, "date": x["fecha_factura"]},
