@@ -4,3 +4,4 @@ plan_recibos*.json
 *.xls
 __pycache__/
 .env
+ejemplo_estado_cuenta/

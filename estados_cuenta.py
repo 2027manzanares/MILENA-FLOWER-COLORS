@@ -11,6 +11,7 @@ import argparse
 import collections
 import datetime as dt
 import html
+import re
 import json
 from pathlib import Path
 
@@ -22,15 +23,29 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 EXCLUIR_NITS = {"222222222222"}  # Consumidor final
 
+# Correos que no son del cliente: la propia empresa, Siigo, buzones de factura electrónica.
+CORREOS_EXCLUIDOS = re.compile(r"(flowerco(lo)?rscolombia|@siigo\.com|facturaenlinea|factura(s)?e@|recepcion.*factura)", re.I)
+
 EMPRESA = {
-    "nombre": "",
+    "nombre": "Flower Colors Colombia",
     "nit": "",
     "contacto": "",
 }
 
 
-def pesos(v):
+def pesos(v, moneda="COP"):
+    if moneda == "USD":
+        return "USD " + f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     return "$" + f"{v:,.0f}".replace(",", ".")
+
+
+def totales(estado, campo):
+    """Totales por moneda, p. ej. '$1.000 + USD 50,00'."""
+    por = collections.defaultdict(float)
+    for x in estado["facturas"]:
+        if campo == "saldo" or x["dias_mora"] > 0:
+            por[x["moneda"]] += x["saldo"]
+    return " + ".join(pesos(v, m) for m, v in sorted(por.items())) or pesos(0)
 
 
 def vencimiento(f):
@@ -51,7 +66,8 @@ def agrupar(facturas, clientes, corte):
     estados = []
     for nit, fs in grupos.items():
         c = por_nit.get(nit, {})
-        correos = sorted({(x.get("email") or "").strip().lower() for x in c.get("contacts") or [] if x.get("email")})
+        correos = sorted({(x.get("email") or "").strip().lower() for x in c.get("contacts") or []
+                          if x.get("email") and not CORREOS_EXCLUIDOS.search(x["email"])})
         filas = []
         for f in sorted(fs, key=lambda f: (f["date"], f["number"])):
             venc = dt.date.fromisoformat(vencimiento(f))
@@ -83,9 +99,9 @@ def pdf(estado, corte, ruta):
     datos = [["Factura", "Fecha", "Vence", "Días mora", "Valor factura", "Saldo"]]
     for x in estado["facturas"]:
         datos.append([x["factura"], x["fecha"], x["vence"], str(x["dias_mora"]) if x["dias_mora"] else "-",
-                      pesos(x["total"]), pesos(x["saldo"])])
-    datos.append(["", "", "", "", "Total vencido", pesos(estado["vencido"])])
-    datos.append(["", "", "", "", "Total saldo", pesos(estado["saldo"])])
+                      pesos(x["total"], x["moneda"]), pesos(x["saldo"], x["moneda"])])
+    datos.append(["", "", "", "", "Total vencido", totales(estado, "vencido")])
+    datos.append(["", "", "", "", "Total saldo", totales(estado, "saldo")])
     t = Table(datos, colWidths=[3.2 * cm, 2.4 * cm, 2.4 * cm, 2 * cm, 3.4 * cm, 3.4 * cm], repeatRows=1)
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1f4e79")),
@@ -112,7 +128,7 @@ def correo_html(estado, corte):
         f"<tr><td style='padding:4px 8px'>{x['factura']}</td><td style='padding:4px 8px'>{x['fecha']}</td>"
         f"<td style='padding:4px 8px'>{x['vence']}</td>"
         f"<td style='padding:4px 8px;text-align:right'>{x['dias_mora'] or '-'}</td>"
-        f"<td style='padding:4px 8px;text-align:right'>{pesos(x['saldo'])}</td></tr>"
+        f"<td style='padding:4px 8px;text-align:right'>{pesos(x['saldo'], x['moneda'])}</td></tr>"
         for x in estado["facturas"])
     firma = f"<p>{html.escape(EMPRESA['contacto'])}</p>" if EMPRESA["contacto"] else ""
     return (
@@ -123,8 +139,8 @@ def correo_html(estado, corte):
         f"<tr style='background:#1f4e79;color:#fff'><th style='padding:4px 8px'>Factura</th><th style='padding:4px 8px'>Fecha</th>"
         f"<th style='padding:4px 8px'>Vence</th><th style='padding:4px 8px'>Días mora</th><th style='padding:4px 8px'>Saldo</th></tr>"
         f"{filas}"
-        f"<tr><td colspan='4' style='padding:4px 8px;text-align:right'><b>Total vencido</b></td><td style='padding:4px 8px;text-align:right'><b>{pesos(estado['vencido'])}</b></td></tr>"
-        f"<tr><td colspan='4' style='padding:4px 8px;text-align:right'><b>Total saldo</b></td><td style='padding:4px 8px;text-align:right'><b>{pesos(estado['saldo'])}</b></td></tr>"
+        f"<tr><td colspan='4' style='padding:4px 8px;text-align:right'><b>Total vencido</b></td><td style='padding:4px 8px;text-align:right'><b>{totales(estado, 'vencido')}</b></td></tr>"
+        f"<tr><td colspan='4' style='padding:4px 8px;text-align:right'><b>Total saldo</b></td><td style='padding:4px 8px;text-align:right'><b>{totales(estado, 'saldo')}</b></td></tr>"
         f"</table>"
         f"<p>Adjuntamos el detalle en PDF. Si ya realizaron el pago de alguna de estas facturas, "
         f"por favor envíennos el soporte para aplicarlo.</p>"
@@ -153,7 +169,7 @@ def main():
     json.dump(estados, open(out / "estados.json", "w"), ensure_ascii=False, indent=1)
     con = sum(1 for e in estados if e["correos"])
     print(f"{len(estados)} clientes con saldo, {con} con correo, {len(estados) - con} sin correo. "
-          f"Saldo total {pesos(sum(e['saldo'] for e in estados))}")
+          f"Saldo total COP {pesos(sum(x['saldo'] for e in estados for x in e['facturas'] if x['moneda'] == 'COP'))}")
 
 
 if __name__ == "__main__":
