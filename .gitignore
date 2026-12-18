@@ -1,0 +1,8 @@
+config.json
+plan_recibos*.json
+*.xlsx
+*.xls
+__pycache__/
+.env
+ejemplo_estado_cuenta/
+*.local.md

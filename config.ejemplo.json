@@ -1,0 +1,14 @@
+{
+  "documento_rc_id": 0,
+  "bancos": {
+    "Bancolombia": 0,
+    "Davivienda": 0
+  },
+  "tolerancia_pesos": 1000,
+  "retenciones": [
+    {"nombre": "Retefuente 2,5%", "porcentaje": 2.5, "sobre": "base"},
+    {"nombre": "Retefuente 1,5%", "porcentaje": 1.5, "sobre": "base"},
+    {"nombre": "ReteIVA 15%", "porcentaje": 15, "sobre": "iva"},
+    {"nombre": "ReteICA 0,966 x mil", "porcentaje": 0.0966, "sobre": "base"}
+  ]
+}
