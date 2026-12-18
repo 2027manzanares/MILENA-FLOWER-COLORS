@@ -5,3 +5,4 @@ plan_recibos*.json
 __pycache__/
 .env
 ejemplo_estado_cuenta/
+*.local.md
